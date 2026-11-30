@@ -10,36 +10,72 @@ const roomInfo = document.getElementById("roomInfo");
 const objectCount = document.getElementById("objectCount");
 const createRoomBtn = document.getElementById("createRoomBtn");
 
-let roomWidth = 12;
-let roomLength = 16;
-let unit = "ft";
+// Conversion factors to meters
+const UNIT_TO_METERS = {
+    m: 1,
+    ft: 0.3048
+};
 
+// Internal room dimensions are ALWAYS stored in meters
+let roomWidthMeters = 3.6576;  // 12 ft
+let roomLengthMeters = 4.8768;  // 16 ft
+
+let currentUnit = "ft";
+
+// Canvas resolution
 canvas.width = 720;
 canvas.height = 560;
 
+// Convert meters to selected unit
+function fromMeters(value, unit) {
+    return value / UNIT_TO_METERS[unit];
+}
+
+// Convert selected unit to meters
+function toMeters(value, unit) {
+    return value * UNIT_TO_METERS[unit];
+}
+
+// Format numbers neatly
+function formatNumber(value) {
+    return Number(value.toFixed(2)).toString();
+}
+
+// Update input fields when unit changes
+function updateDimensionInputs() {
+    widthInput.value = formatNumber(
+        fromMeters(roomWidthMeters, currentUnit)
+    );
+
+    lengthInput.value = formatNumber(
+        fromMeters(roomLengthMeters, currentUnit)
+    );
+}
+
+// Draw room
 function drawRoom() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Workspace background
+    // Background
     ctx.fillStyle = "#f1f4f8";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    const padding = 70;
+    const padding = 80;
 
-    // Find the scale that allows the room to fit
+    // Fit room inside canvas
     const scale = Math.min(
-        (canvas.width - padding * 2) / roomWidth,
-        (canvas.height - padding * 2) / roomLength
+        (canvas.width - padding * 2) / roomWidthMeters,
+        (canvas.height - padding * 2) / roomLengthMeters
     );
 
-    const roomPixelWidth = roomWidth * scale;
-    const roomPixelLength = roomLength * scale;
+    const roomPixelWidth = roomWidthMeters * scale;
+    const roomPixelLength = roomLengthMeters * scale;
 
-    // Center the room
+    // Center room
     const roomX = (canvas.width - roomPixelWidth) / 2;
     const roomY = (canvas.height - roomPixelLength) / 2;
 
-    // Draw room floor
+    // Floor
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(
         roomX,
@@ -48,27 +84,27 @@ function drawRoom() {
         roomPixelLength
     );
 
-    // Draw grid
-    ctx.strokeStyle = "#e8edf3";
+    // Grid: 1 meter spacing
+    const gridSpacing = scale;
+
+    ctx.strokeStyle = "#e4eaf1";
     ctx.lineWidth = 1;
 
-    const gridSize = scale;
-
-    for (let x = roomX; x <= roomX + roomPixelWidth; x += gridSize) {
+    for (let x = roomX; x <= roomX + roomPixelWidth; x += gridSpacing) {
         ctx.beginPath();
         ctx.moveTo(x, roomY);
         ctx.lineTo(x, roomY + roomPixelLength);
         ctx.stroke();
     }
 
-    for (let y = roomY; y <= roomY + roomPixelLength; y += gridSize) {
+    for (let y = roomY; y <= roomY + roomPixelLength; y += gridSpacing) {
         ctx.beginPath();
         ctx.moveTo(roomX, y);
         ctx.lineTo(roomX + roomPixelWidth, y);
         ctx.stroke();
     }
 
-    // Draw room walls
+    // Walls
     ctx.strokeStyle = "#344256";
     ctx.lineWidth = 5;
     ctx.strokeRect(
@@ -78,59 +114,75 @@ function drawRoom() {
         roomPixelLength
     );
 
-    // Room dimensions
+    // Dimension labels
     ctx.fillStyle = "#344256";
     ctx.font = "14px Arial";
     ctx.textAlign = "center";
 
+    const displayWidth = fromMeters(roomWidthMeters, currentUnit);
+    const displayLength = fromMeters(roomLengthMeters, currentUnit);
+
     ctx.fillText(
-        `${roomWidth} ${unit}`,
+        `${formatNumber(displayWidth)} ${currentUnit}`,
         canvas.width / 2,
         roomY - 20
     );
 
     ctx.save();
-    ctx.translate(roomX - 25, canvas.height / 2);
+    ctx.translate(roomX - 28, canvas.height / 2);
     ctx.rotate(-Math.PI / 2);
 
     ctx.fillText(
-        `${roomLength} ${unit}`,
+        `${formatNumber(displayLength)} ${currentUnit}`,
         0,
         0
     );
 
     ctx.restore();
 
-    // Update room information
-    const area = roomWidth * roomLength;
+    // Room area
+    const areaMeters = roomWidthMeters * roomLengthMeters;
+
+    const area = currentUnit === "ft"
+        ? areaMeters / (0.3048 * 0.3048)
+        : areaMeters;
 
     roomInfo.textContent =
-        `Room: ${roomWidth} × ${roomLength} ${unit} | Area: ${area.toFixed(2)} ${unit}²`;
+        `Room: ${formatNumber(displayWidth)} × ${formatNumber(displayLength)} ${currentUnit} | Area: ${formatNumber(area)} ${currentUnit}²`;
 
     objectCount.textContent = "Objects: 0";
 }
 
-// Apply new room dimensions
+// Apply new dimensions
 createRoomBtn.addEventListener("click", () => {
-    const newWidth = Number(widthInput.value);
-    const newLength = Number(lengthInput.value);
+    const width = Number(widthInput.value);
+    const length = Number(lengthInput.value);
 
     if (
-        !Number.isFinite(newWidth) ||
-        !Number.isFinite(newLength) ||
-        newWidth <= 0 ||
-        newLength <= 0
+        !Number.isFinite(width) ||
+        !Number.isFinite(length) ||
+        width <= 0 ||
+        length <= 0
     ) {
-        alert("Please enter valid room dimensions.");
+        alert("Please enter valid dimensions greater than zero.");
         return;
     }
 
-    roomWidth = newWidth;
-    roomLength = newLength;
-    unit = unitSelect.value;
+    roomWidthMeters = toMeters(width, currentUnit);
+    roomLengthMeters = toMeters(length, currentUnit);
 
     drawRoom();
 });
 
-// Draw the initial room
+// Switch measurement unit
+unitSelect.addEventListener("change", () => {
+    currentUnit = unitSelect.value;
+
+    updateDimensionInputs();
+    drawRoom();
+});
+
+// Initial render
+unitSelect.value = currentUnit;
+updateDimensionInputs();
 drawRoom();

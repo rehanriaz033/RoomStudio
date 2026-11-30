@@ -152,8 +152,18 @@ button {
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 24px;
+    padding: 32px;
     overflow: auto;
+    min-height: 500px;
+}
+
+#roomCanvas {
+    background: #f1f4f8;
+    border: 1px solid #cbd4df;
+    box-shadow: 0 4px 18px rgba(25, 40, 60, 0.08);
+    width: 720px;
+    height: 560px;
+    max-width: 100%;
 }
 
 /* Room Canvas */

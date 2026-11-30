@@ -1,0 +1,106 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Room Studio</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="app">
+
+        <!-- Top Toolbar -->
+        <header class="toolbar">
+            <div class="brand">
+                <span class="brand-icon">⌂</span>
+                <span>Room Studio</span>
+            </div>
+
+            <div class="toolbar-actions">
+                <button id="undoBtn">↶ Undo</button>
+                <button id="redoBtn">↷ Redo</button>
+                <button id="saveBtn">Save</button>
+            </div>
+        </header>
+
+        <!-- Main Application -->
+        <main class="main-layout">
+
+            <!-- Left Sidebar -->
+            <aside class="sidebar furniture-panel">
+                <h2>Furniture Library</h2>
+                <p class="panel-description">Add items to your room</p>
+
+                <div class="furniture-list">
+                    <button class="furniture-item">🛏️ Bed</button>
+                    <button class="furniture-item">🛋️ Sofa</button>
+                    <button class="furniture-item">🪑 Chair</button>
+                    <button class="furniture-item">🪵 Table</button>
+                    <button class="furniture-item">🗄️ Wardrobe</button>
+                    <button class="furniture-item">📺 TV</button>
+                </div>
+            </aside>
+
+            <!-- Central Workspace -->
+            <section class="workspace">
+                <div class="workspace-header">
+                    <span>Design Workspace</span>
+                    <span id="zoomLabel">100%</span>
+                </div>
+
+                <div class="canvas-container">
+                    <canvas id="roomCanvas"></canvas>
+                </div>
+            </section>
+
+            <!-- Right Sidebar -->
+            <aside class="sidebar properties-panel">
+
+                <h2>Room Settings</h2>
+
+                <div class="field">
+                    <label for="roomWidth">Room Width</label>
+                    <input type="number" id="roomWidth" value="12" min="1">
+                </div>
+
+                <div class="field">
+                    <label for="roomLength">Room Length</label>
+                    <input type="number" id="roomLength" value="16" min="1">
+                </div>
+
+                <div class="field">
+                    <label for="unitSelect">Measurement Unit</label>
+                    <select id="unitSelect">
+                        <option value="ft">Feet (ft)</option>
+                        <option value="m">Meters (m)</option>
+                    </select>
+                </div>
+
+                <button id="createRoomBtn" class="primary-btn">Apply Dimensions</button>
+
+                <hr>
+
+                <h2>Object Properties</h2>
+                <p class="panel-description">Select furniture to edit its properties.</p>
+
+                <div id="objectProperties">
+                    <p>No object selected.</p>
+                </div>
+
+            </aside>
+
+        </main>
+
+        <!-- Status Bar -->
+        <footer class="status-bar">
+            <span id="roomInfo">Room: 12 × 16 ft</span>
+            <span id="objectCount">Objects: 0</span>
+        </footer>
+
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,8 +1,16 @@
 
+/* ==============================
+   GLOBAL STYLES
+============================== */
+
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
 }
 
 body {
@@ -21,35 +29,180 @@ button {
     cursor: pointer;
 }
 
+/* ==============================
+   BRAND
+============================== */
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+.brand-icon {
+    color: #78b7ff;
+    font-size: 28px;
+}
+
+/* ==============================
+   WELCOME SCREEN
+============================== */
+
+.welcome-screen {
+    min-height: 100vh;
+    padding: 28px 6%;
+    background: linear-gradient(135deg, #f5f7fb, #e7edf7);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    color: #202938;
+}
+
+.welcome-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.welcome-tagline {
+    color: #738096;
+    font-size: 14px;
+}
+
+.welcome-content {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    align-items: center;
+    gap: 50px;
+    max-width: 1150px;
+    width: 100%;
+    margin: 50px auto;
+}
+
+.welcome-text .eyebrow {
+    color: #3478e5;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 2px;
+}
+
+.welcome-text h1 {
+    font-size: clamp(34px, 5vw, 58px);
+    line-height: 1.15;
+    margin: 22px 0;
+}
+
+.welcome-text h1 span {
+    color: #3478e5;
+}
+
+.welcome-text p {
+    max-width: 480px;
+    color: #69778b;
+    font-size: 17px;
+    line-height: 1.8;
+}
+
+.start-btn {
+    margin-top: 28px;
+    padding: 15px 25px;
+    background: #3478e5;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-weight: bold;
+    font-size: 15px;
+    transition: 0.2s;
+}
+
+.start-btn:hover {
+    background: #245fc1;
+    transform: translateY(-2px);
+}
+
+.start-btn span {
+    margin-left: 12px;
+}
+
+.welcome-features {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 30px;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.welcome-visual {
+    min-height: 350px;
+    border-radius: 24px;
+    padding: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(145deg, #dce8f8, #c6d8ef);
+}
+
+.visual-card {
+    width: 100%;
+    max-width: 340px;
+    min-height: 270px;
+    padding: 35px;
+    background: white;
+    border-radius: 18px;
+    box-shadow: 0 20px 45px rgba(40, 65, 100, 0.12);
+}
+
+.visual-label {
+    color: #3478e5;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    font-weight: bold;
+}
+
+.visual-icon {
+    font-size: 75px;
+    color: #3478e5;
+    margin: 20px 0;
+}
+
+.visual-card h2 {
+    font-size: 23px;
+    margin-bottom: 10px;
+}
+
+.visual-card p {
+    color: #778397;
+    line-height: 1.6;
+    font-size: 14px;
+}
+
+.welcome-footer {
+    text-align: center;
+    color: #536176;
+    font-size: 13px;
+}
+
+/* ==============================
+   APPLICATION LAYOUT
+============================== */
+
 .app {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
 }
 
-/* Toolbar */
-
 .toolbar {
-    height: 64px;
+    min-height: 64px;
     background: #202938;
     color: white;
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 0 22px;
-}
-
-.brand {
-    font-size: 20px;
-    font-weight: bold;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.brand-icon {
-    color: #78b7ff;
-    font-size: 26px;
 }
 
 .toolbar-actions {
@@ -69,16 +222,16 @@ button {
     background: #4b5d75;
 }
 
-/* Main Layout */
+/* ==============================
+   THREE COLUMN LAYOUT
+============================== */
 
 .main-layout {
     flex: 1;
     display: grid;
-    grid-template-columns: 220px minmax(300px, 1fr) 250px;
+    grid-template-columns: 210px minmax(300px, 1fr) 260px;
     min-height: calc(100vh - 104px);
 }
-
-/* Side Panels */
 
 .sidebar {
     background: #ffffff;
@@ -102,10 +255,13 @@ button {
 .panel-description {
     color: #7a8696;
     font-size: 13px;
+    line-height: 1.5;
     margin-bottom: 18px;
 }
 
-/* Furniture Library */
+/* ==============================
+   FURNITURE LIBRARY
+============================== */
 
 .furniture-list {
     display: flex;
@@ -114,20 +270,48 @@ button {
 }
 
 .furniture-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
     text-align: left;
     padding: 13px;
     background: #f5f7fa;
     border: 1px solid #e1e7ee;
     border-radius: 8px;
+    color: #344256;
     transition: 0.2s;
 }
 
 .furniture-item:hover {
     background: #e8f1ff;
     border-color: #90baff;
+    transform: translateX(2px);
 }
 
-/* Workspace */
+.item-icon {
+    font-size: 22px;
+}
+
+.sidebar-tip {
+    margin-top: 28px;
+    padding: 13px;
+    background: #edf4ff;
+    border-radius: 8px;
+    font-size: 12px;
+    color: #536176;
+    line-height: 1.6;
+}
+
+.sidebar-tip strong {
+    display: block;
+    color: #3478e5;
+    margin-bottom: 5px;
+}
+
+/* ==============================
+   WORKSPACE
+============================== */
 
 .workspace {
     display: flex;
@@ -136,46 +320,54 @@ button {
     background: #eef1f5;
 }
 
-.workspace-header {
-    height: 48px;
+.workspace-header,
+.workspace-footer {
+    min-height: 44px;
     padding: 0 18px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: #ffffff;
+    background: white;
     border-bottom: 1px solid #dce2e9;
-    font-size: 14px;
+    font-size: 13px;
+}
+
+.workspace-footer {
+    border-top: 1px solid #dce2e9;
+    border-bottom: none;
+    color: #7a8696;
+    font-size: 11px;
 }
 
 .canvas-container {
     flex: 1;
+    min-height: 500px;
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 32px;
+    padding: 24px;
     overflow: auto;
-    min-height: 500px;
 }
 
 #roomCanvas {
+    display: block;
+    width: 100%;
+    max-width: 900px;
+    height: auto;
     background: #f1f4f8;
     border: 1px solid #cbd4df;
     box-shadow: 0 4px 18px rgba(25, 40, 60, 0.08);
-    width: 720px;
-    height: 560px;
-    max-width: 100%;
+    cursor: grab;
+    touch-action: none;
 }
 
-/* Room Canvas */
-
-#roomCanvas {
-    background: #ffffff;
-    border: 1px solid #cbd4df;
-    box-shadow: 0 4px 18px rgba(25, 40, 60, 0.08);
-    max-width: 100%;
+#roomCanvas.dragging {
+    cursor: grabbing;
 }
 
-/* Room Settings */
+/* ==============================
+   ROOM SETTINGS
+============================== */
 
 .field {
     display: flex;
@@ -204,18 +396,36 @@ button {
     border-color: #4388ee;
 }
 
-.primary-btn {
+.primary-btn,
+.secondary-btn {
     width: 100%;
     padding: 11px;
     border: none;
-    background: #3478e5;
-    color: white;
     border-radius: 7px;
     margin: 5px 0 15px;
 }
 
+.primary-btn {
+    background: #3478e5;
+    color: white;
+}
+
 .primary-btn:hover {
     background: #2865c7;
+}
+
+.secondary-btn {
+    background: #edf3fc;
+    color: #3478e5;
+}
+
+.secondary-btn:hover {
+    background: #dceaff;
+}
+
+button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
 }
 
 .properties-panel hr {
@@ -224,16 +434,56 @@ button {
     margin: 15px 0;
 }
 
-#objectProperties {
-    color: #7a8696;
+.properties-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 15px;
+}
+
+.properties-heading h2 {
+    margin: 0;
+}
+
+.delete-btn {
+    border: none;
+    border-radius: 5px;
+    padding: 7px 9px;
+    background: #fff0f0;
+    color: #c53e3e;
+    font-size: 12px;
+}
+
+.object-properties {
     font-size: 13px;
 }
 
-/* Status Bar */
+.empty-message {
+    color: #7a8696;
+    line-height: 1.6;
+}
+
+.object-properties .field {
+    margin-bottom: 12px;
+}
+
+.object-color {
+    width: 100%;
+    height: 38px;
+    padding: 3px;
+    border: 1px solid #d5dce5;
+    border-radius: 6px;
+    background: white;
+}
+
+/* ==============================
+   STATUS AND NOTIFICATIONS
+============================== */
 
 .status-bar {
-    height: 40px;
-    background: #ffffff;
+    min-height: 40px;
+    background: white;
     border-top: 1px solid #dce2e9;
     display: flex;
     align-items: center;
@@ -243,11 +493,34 @@ button {
     color: #687588;
 }
 
-/* Smaller Screens */
+.toast {
+    position: fixed;
+    bottom: 55px;
+    left: 50%;
+    transform: translateX(-50%) translateY(15px);
+    padding: 11px 18px;
+    border-radius: 8px;
+    background: #202938;
+    color: white;
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: 0.25s;
+    z-index: 10;
+}
 
-@media (max-width: 900px) {
+.toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+/* ==============================
+   RESPONSIVE DESIGN
+============================== */
+
+@media (max-width: 950px) {
     .main-layout {
-        grid-template-columns: 180px minmax(250px, 1fr);
+        grid-template-columns: 170px minmax(250px, 1fr);
     }
 
     .properties-panel {
@@ -257,14 +530,33 @@ button {
     }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 650px) {
+    .welcome-content {
+        grid-template-columns: 1fr;
+        gap: 25px;
+    }
+
+    .welcome-tagline {
+        display: none;
+    }
+
+    .welcome-visual {
+        min-height: 260px;
+    }
+
+    .welcome-features {
+        flex-direction: column;
+    }
+
     .main-layout {
         display: flex;
         flex-direction: column;
     }
 
     .toolbar {
-        padding: 0 12px;
+        padding: 12px;
+        gap: 10px;
+        flex-wrap: wrap;
     }
 
     .toolbar-actions button {
@@ -272,6 +564,16 @@ button {
     }
 
     .canvas-container {
-        min-height: 400px;
+        min-height: 350px;
+        padding: 12px;
+    }
+
+    .sidebar {
+        overflow: visible;
+    }
+
+    .furniture-list {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
     }
 }

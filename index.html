@@ -4,14 +4,68 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Room Studio</title>
+    <meta name="theme-color" content="#202938">
+    <title>Room Studio | Design Your Space</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <div class="app">
+    <!-- Welcome Screen -->
+    <section id="welcomeScreen" class="welcome-screen">
+        <nav class="welcome-nav">
+            <div class="brand">
+                <span class="brand-icon">⌂</span>
+                <span>Room Studio</span>
+            </div>
+            <span class="welcome-tagline">Your space. Your design.</span>
+        </nav>
 
-        <!-- Top Toolbar -->
+        <main class="welcome-content">
+            <div class="welcome-text">
+                <span class="eyebrow">PLAN · DESIGN · VISUALIZE</span>
+
+                <h1>
+                    Design your space.<br>
+                    <span>Imagine the possibilities.</span>
+                </h1>
+
+                <p>
+                    Create room layouts, arrange furniture, customize
+                    dimensions, and bring your interior design ideas to life.
+                </p>
+
+                <button id="startDesignBtn" class="start-btn">
+                    Start Designing <span>→</span>
+                </button>
+
+                <div class="welcome-features">
+                    <span>✓ Custom room sizes</span>
+                    <span>✓ Furniture placement</span>
+                    <span>✓ Interactive design</span>
+                </div>
+            </div>
+
+            <div class="welcome-visual">
+                <div class="visual-card">
+                    <span class="visual-label">YOUR NEXT PROJECT</span>
+                    <div class="visual-icon">⌂</div>
+                    <h2>A space made yours.</h2>
+                    <p>
+                        Start with an empty room. Create something beautiful.
+                    </p>
+                </div>
+            </div>
+        </main>
+
+        <footer class="welcome-footer">
+            Room Studio — Make every space count.
+        </footer>
+    </section>
+
+    <!-- Main Editor -->
+    <div class="app" id="editorApp" hidden>
+
+        <!-- Toolbar -->
         <header class="toolbar">
             <div class="brand">
                 <span class="brand-icon">⌂</span>
@@ -19,31 +73,59 @@
             </div>
 
             <div class="toolbar-actions">
-                <button id="undoBtn">↶ Undo</button>
-                <button id="redoBtn">↷ Redo</button>
-                <button id="saveBtn">Save</button>
+                <button id="newRoomBtn">New Room</button>
+                <button id="saveBtn">Save Project</button>
             </div>
         </header>
 
-        <!-- Main Application -->
         <main class="main-layout">
 
-            <!-- Left Sidebar -->
+            <!-- Furniture Library -->
             <aside class="sidebar furniture-panel">
                 <h2>Furniture Library</h2>
-                <p class="panel-description">Add items to your room</p>
+                <p class="panel-description">
+                    Select an item to add it to your room.
+                </p>
 
                 <div class="furniture-list">
-                    <button class="furniture-item">🛏️ Bed</button>
-                    <button class="furniture-item">🛋️ Sofa</button>
-                    <button class="furniture-item">🪑 Chair</button>
-                    <button class="furniture-item">🪵 Table</button>
-                    <button class="furniture-item">🗄️ Wardrobe</button>
-                    <button class="furniture-item">📺 TV</button>
+                    <button class="furniture-item" data-furniture="bed">
+                        <span class="item-icon">🛏️</span>
+                        <span>Bed</span>
+                    </button>
+
+                    <button class="furniture-item" data-furniture="sofa">
+                        <span class="item-icon">🛋️</span>
+                        <span>Sofa</span>
+                    </button>
+
+                    <button class="furniture-item" data-furniture="chair">
+                        <span class="item-icon">🪑</span>
+                        <span>Chair</span>
+                    </button>
+
+                    <button class="furniture-item" data-furniture="table">
+                        <span class="item-icon">▦</span>
+                        <span>Table</span>
+                    </button>
+
+                    <button class="furniture-item" data-furniture="wardrobe">
+                        <span class="item-icon">▤</span>
+                        <span>Wardrobe</span>
+                    </button>
+
+                    <button class="furniture-item" data-furniture="tv">
+                        <span class="item-icon">▣</span>
+                        <span>TV Unit</span>
+                    </button>
+                </div>
+
+                <div class="sidebar-tip">
+                    <strong>Tip</strong>
+                    <p>Click an item to add it. Drag furniture to move it.</p>
                 </div>
             </aside>
 
-            <!-- Central Workspace -->
+            <!-- Design Workspace -->
             <section class="workspace">
                 <div class="workspace-header">
                     <span>Design Workspace</span>
@@ -51,23 +133,46 @@
                 </div>
 
                 <div class="canvas-container">
-                    <canvas id="roomCanvas"></canvas>
+                    <canvas
+                        id="roomCanvas"
+                        width="900"
+                        height="650"
+                        aria-label="Interactive room design canvas">
+                    </canvas>
+                </div>
+
+                <div class="workspace-footer">
+                    <span>Click to select · Drag to move</span>
+                    <span id="selectionLabel">No selection</span>
                 </div>
             </section>
 
-            <!-- Right Sidebar -->
+            <!-- Properties Panel -->
             <aside class="sidebar properties-panel">
 
                 <h2>Room Settings</h2>
+                <p class="panel-description">
+                    Set your room's real-world dimensions.
+                </p>
 
                 <div class="field">
                     <label for="roomWidth">Room Width</label>
-                    <input type="number" id="roomWidth" value="12" min="1">
+                    <input
+                        type="number"
+                        id="roomWidth"
+                        value="12"
+                        min="0.1"
+                        step="0.1">
                 </div>
 
                 <div class="field">
                     <label for="roomLength">Room Length</label>
-                    <input type="number" id="roomLength" value="16" min="1">
+                    <input
+                        type="number"
+                        id="roomLength"
+                        value="16"
+                        min="0.1"
+                        step="0.1">
                 </div>
 
                 <div class="field">
@@ -78,19 +183,30 @@
                     </select>
                 </div>
 
-                <button id="createRoomBtn" class="primary-btn">Apply Dimensions</button>
+                <button id="createRoomBtn" class="primary-btn">
+                    Apply Dimensions
+                </button>
 
                 <hr>
 
-                <h2>Object Properties</h2>
-                <p class="panel-description">Select furniture to edit its properties.</p>
-
-                <div id="objectProperties">
-                    <p>No object selected.</p>
+                <div class="properties-heading">
+                    <h2>Object Properties</h2>
+                    <button id="deleteFurnitureBtn" class="delete-btn" disabled>
+                        Delete
+                    </button>
                 </div>
 
-            </aside>
+                <div id="objectProperties" class="object-properties">
+                    <p class="empty-message">
+                        Select furniture to view its properties.
+                    </p>
+                </div>
 
+                <button id="rotateFurnitureBtn" class="secondary-btn" disabled>
+                    ↻ Rotate 90°
+                </button>
+
+            </aside>
         </main>
 
         <!-- Status Bar -->
@@ -99,6 +215,7 @@
             <span id="objectCount">Objects: 0</span>
         </footer>
 
+        <div id="toast" class="toast" role="status"></div>
     </div>
 
     <script src="script.js"></script>

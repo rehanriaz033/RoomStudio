@@ -158,60 +158,199 @@ function updateDimensionInputs() {
     );
 }
 
+// Axis-aligned bounding-box half extents of an item rotated about its
+// centre (same geometry as dragging). Missing rotation means 0 degrees.
+function getRotatedHalfExtents(item) {
+    const angleRad = (item.rotation || 0) * Math.PI / 180;
+    const cosA = Math.abs(Math.cos(angleRad));
+    const sinA = Math.abs(Math.sin(angleRad));
+
+    return {
+        halfWidth: (item.width * cosA + item.length * sinA) / 2,
+        halfHeight: (item.width * sinA + item.length * cosA) / 2
+    };
+}
+
+// Clamp an item's centre so its rotated bounding box stays in the room,
+// then convert back to item.x/item.y (top-left of the unrotated item).
+function clampItemToRoom(item) {
+    const { halfWidth, halfHeight } = getRotatedHalfExtents(item);
+
+    const centerX = item.x + item.width / 2;
+    const centerY = item.y + item.length / 2;
+
+    const clampedCenterX = Math.max(
+        halfWidth,
+        Math.min(centerX, roomWidthMeters - halfWidth)
+    );
+    const clampedCenterY = Math.max(
+        halfHeight,
+        Math.min(centerY, roomLengthMeters - halfHeight)
+    );
+
+    item.x = clampedCenterX - item.width / 2;
+    item.y = clampedCenterY - item.length / 2;
+
+    return item;
+}
+
 
 /* =====================================
    FURNITURE DRAWING FUNCTIONS
 ===================================== */
 
-// Draw a bed with mattress and pillows.
+// Draw a bed with detailed frame, mattress, pillows, blanket, and headboard.
 function drawBed(x, y, w, h, item) {
-    ctx.fillStyle = item.color;
+    // Derive complementary colors from item.color so user color changes still work.
+    const base = item.color || "#b8cce5";
+    const frameColor = shadeHex(base, -30);
+    const headboardColor = shadeHex(base, -15);
+    const mattressColor = shadeHex(base, 20);
+    const blanketColor = shadeHex(base, 35);
+
+    const frameThickness = Math.max(3, Math.min(w, h) * 0.05);
+
+    // ---- Outer bed frame ----
+    ctx.fillStyle = frameColor;
     ctx.fillRect(x, y, w, h);
 
-    ctx.strokeStyle = "#526477";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x, y, w, h);
+    // ---- Mattress (inset from frame, rounded corners) ----
+    const mx = x + frameThickness;
+    const my = y + frameThickness;
+    const mw = w - frameThickness * 2;
+    const mh = h - frameThickness * 2;
+    const mattressRadius = Math.min(mw, mh) * 0.07;
 
-    // Headboard
-    ctx.fillStyle = "#657b91";
-    ctx.fillRect(x, y, w, h * 0.12);
+    ctx.fillStyle = mattressColor;
+    ctx.beginPath();
+    ctx.roundRect(mx, my, mw, mh, mattressRadius);
+    ctx.fill();
 
-    // Pillows
-    ctx.fillStyle = "#ffffff";
-    ctx.strokeStyle = "#9aaabd";
-    ctx.lineWidth = 1;
+    // ---- Headboard ----
+    const headboardHeight = h * 0.24;
+    ctx.fillStyle = headboardColor;
+    ctx.fillRect(x, y, w, headboardHeight);
 
-    const pillowWidth = w * 0.35;
+    // Headboard horizontal panel details
+    ctx.fillStyle = frameColor;
+    for (let i = 1; i <= 3; i++) {
+        const py = y + headboardHeight * i / 4;
+        ctx.fillRect(x + frameThickness * 1.5, py - 1.5, w - frameThickness * 3, 3);
+    }
+
+    // ---- Pillows ----
+    const pillowWidth = w * 0.32;
     const pillowHeight = h * 0.13;
+    const pillowY = y + headboardHeight + frameThickness * 2;
+    const pillowRadius = 7;
 
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = frameColor;
+    ctx.lineWidth = 1.5;
+
+    const pillowLeftX = x + frameThickness * 3;
+    const pillowRightX = x + w - pillowWidth - frameThickness * 3;
+
+    // Left pillow
     ctx.beginPath();
-    ctx.roundRect(
-        x + w * 0.1,
-        y + h * 0.17,
-        pillowWidth,
-        pillowHeight,
-        5
-    );
+    ctx.roundRect(pillowLeftX, pillowY, pillowWidth, pillowHeight, pillowRadius);
     ctx.fill();
     ctx.stroke();
 
+    // Right pillow
     ctx.beginPath();
-    ctx.roundRect(
-        x + w * 0.55,
-        y + h * 0.17,
-        pillowWidth,
-        pillowHeight,
-        5
-    );
+    ctx.roundRect(pillowRightX, pillowY, pillowWidth, pillowHeight, pillowRadius);
     ctx.fill();
     ctx.stroke();
 
-    // Blanket
-    ctx.fillStyle = "rgba(255,255,255,0.25)";
-    ctx.fillRect(x + w * 0.08, y + h * 0.38, w * 0.84, h * 0.53);
+    // Pillow center indentation lines
+    ctx.strokeStyle = shadeHex(frameColor, -20);
+    ctx.lineWidth = 1;
+    [pillowLeftX, pillowRightX].forEach((px) => {
+        ctx.beginPath();
+        ctx.moveTo(px + pillowWidth * 0.5, pillowY);
+        ctx.lineTo(px + pillowWidth * 0.5, pillowY + pillowHeight);
+        ctx.stroke();
+    });
 
-    ctx.strokeStyle = "rgba(70,90,110,0.25)";
-    ctx.strokeRect(x + w * 0.08, y + h * 0.38, w * 0.84, h * 0.53);
+    // ---- Blanket / duvet ----
+    const blanketTop = Math.min(
+        y + headboardHeight + pillowHeight + frameThickness * 3,
+        y + h - frameThickness
+    );
+    const blanketH = Math.max(h - (blanketTop - y) - frameThickness, 0);
+
+    ctx.fillStyle = blanketColor;
+    ctx.beginPath();
+    ctx.roundRect(
+        x + frameThickness,
+        blanketTop,
+        mw,
+        blanketH,
+        Math.min(mw, blanketH) * 0.05
+    );
+    ctx.fill();
+
+    // Blanket fold lines
+    ctx.strokeStyle = shadeHex(blanketColor, -30);
+    ctx.lineWidth = 1;
+    ctx.setLineDash([5, 7]);
+    for (let i = 1; i <= 3; i++) {
+        const fy = blanketTop + blanketH * i / 4;
+        ctx.beginPath();
+        ctx.moveTo(x + frameThickness + mw * 0.12, fy);
+        ctx.lineTo(x + frameThickness + mw * 0.88, fy);
+        ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    // Blanket top edge highlight
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x + frameThickness, blanketTop);
+    ctx.lineTo(x + frameThickness + mw, blanketTop);
+    ctx.stroke();
+}
+
+// Lighten (positive %) or darken (negative %) a hex color.
+// Always returns a valid #rrggbb string so calls can be chained.
+function shadeHex(hex, percent) {
+    let value = typeof hex === "string" ? hex.trim() : "";
+
+    if (value.startsWith("#")) {
+        value = value.slice(1);
+    }
+
+    if (value.length === 3) {
+        value = value.split("").map((digit) => digit + digit).join("");
+    }
+
+    const r = parseInt(value.substring(0, 2), 16);
+    const g = parseInt(value.substring(2, 4), 16);
+    const b = parseInt(value.substring(4, 6), 16);
+
+    if (![r, g, b].every(Number.isFinite)) {
+        return "#000000";
+    }
+
+    const clampedPercent = Math.max(
+        -100,
+        Math.min(100, Number(percent) || 0)
+    );
+    const t = clampedPercent / 100;
+
+    const shade = (channel) => {
+        const shaded = t < 0
+            ? channel * (1 + t)
+            : channel + (255 - channel) * t;
+        return Math.max(0, Math.min(255, Math.round(shaded)));
+    };
+
+    const toHex = (channel) =>
+        shade(channel).toString(16).padStart(2, "0");
+
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 }
 
 
@@ -444,6 +583,15 @@ function drawFurniture() {
    ROOM RENDERING
 ===================================== */
 
+// Deterministic pseudo-random value in [0, 1) from two integer seeds.
+// Used for stable wood variation: the same room always draws the
+// same floor, on every redraw and every reload.
+function floorHash(a, b) {
+    let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
 function drawRoom() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -451,18 +599,32 @@ function drawRoom() {
     ctx.fillStyle = "#f1f4f8";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    const padding = 90;
+    // Room dimensions are the clear interior floor size. Walls are drawn
+    // outside the floor, so scale fits floor + both wall thicknesses
+    // inside the available canvas margins.
+    const margin = 40;
+    const wallThicknessMeters = 0.2;
+
+    const totalWidthMeters = roomWidthMeters + wallThicknessMeters * 2;
+    const totalLengthMeters = roomLengthMeters + wallThicknessMeters * 2;
 
     const scale = Math.min(
-        (canvas.width - padding * 2) / roomWidthMeters,
-        (canvas.height - padding * 2) / roomLengthMeters
+        (canvas.width - margin * 2) / totalWidthMeters,
+        (canvas.height - margin * 2) / totalLengthMeters
     );
 
     const roomPixelWidth = roomWidthMeters * scale;
     const roomPixelLength = roomLengthMeters * scale;
+    const wallThickness = wallThicknessMeters * scale;
 
+    // roomX/roomY is the floor's top-left corner (interior origin).
     const roomX = (canvas.width - roomPixelWidth) / 2;
     const roomY = (canvas.height - roomPixelLength) / 2;
+
+    const outerX = roomX - wallThickness;
+    const outerY = roomY - wallThickness;
+    const outerWidth = roomPixelWidth + wallThickness * 2;
+    const outerLength = roomPixelLength + wallThickness * 2;
 
     roomGeometry = {
         x: roomX,
@@ -472,8 +634,18 @@ function drawRoom() {
         scale: scale
     };
 
-    // Floor.
-    ctx.fillStyle = "#ffffff";
+    // Floor, planks and grid are clipped to the clear interior so
+    // nothing draws over the wall ring.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(roomX, roomY, roomPixelWidth, roomPixelLength);
+    ctx.clip();
+
+    // Wooden floor: staggered oak planks, clipped to the interior.
+    // Plank width and segment lengths are defined in metres so the
+    // pattern stays consistent at any room size; per-plank tone,
+    // joints and grain come from floorHash() (deterministic).
+    ctx.fillStyle = "#b99063"; // base tone in any hairline gap
     ctx.fillRect(
         roomX,
         roomY,
@@ -481,10 +653,93 @@ function drawRoom() {
         roomPixelLength
     );
 
-    // Grid: one meter per square.
+    const oakTones = [
+        "#c39b6b", "#b98f5e", "#caa26f",
+        "#b08254", "#c19464", "#a87c52"
+    ];
+    const plankWidth = Math.max(3, scale * 0.15);
+    const plankRows = Math.ceil(roomPixelLength / plankWidth);
+
+    ctx.lineWidth = 1;
+    for (let row = 0; row < plankRows; row++) {
+        const py = roomY + row * plankWidth;
+        const ph = Math.min(plankWidth, roomY + roomPixelLength - py);
+
+        // Per-row starting offset staggers the first joint in every row.
+        let segXMeters = -floorHash(row, 7919) * 1.2;
+        let segIndex = 0;
+
+        while (segXMeters < roomWidthMeters) {
+            // Segment length varies per plank, 0.9 to 2.4 metres.
+            const segLenMeters = 0.9 + floorHash(row, segIndex) * 1.5;
+            const segX = roomX + segXMeters * scale;
+            const segW = segLenMeters * scale;
+            const segRight = Math.min(segX + segW, roomX + roomPixelWidth);
+
+            // Tone: mostly oak, occasional darker walnut-tinted plank.
+            const walnut = floorHash(segIndex, row * 31 + 7) > 0.93;
+            const toneIndex = Math.floor(
+                floorHash(row * 17 + 3, segIndex) * oakTones.length
+            ) % oakTones.length;
+            ctx.fillStyle = walnut ? "#94714e" : oakTones[toneIndex];
+            ctx.fillRect(segX, py, segRight - segX, ph);
+
+            // Grain: two restrained streaks, only in readable planks.
+            if (ph >= 7) {
+                for (let gline = 0; gline < 2; gline++) {
+                    const gy = py + ph * (
+                        0.25 + floorHash(row, segIndex * 3 + gline) * 0.5
+                    );
+                    const gx = segX + segW *
+                        floorHash(segIndex * 5 + gline, row) * 0.4;
+                    const gEnd = Math.min(
+                        gx + segW * (0.45 + floorHash(row * 7 + gline, segIndex) * 0.35),
+                        segRight
+                    );
+                    if (gEnd > gx) {
+                        ctx.strokeStyle = gline === 0
+                            ? "rgba(96, 68, 38, 0.13)"
+                            : "rgba(96, 68, 38, 0.09)";
+                        ctx.beginPath();
+                        ctx.moveTo(gx, gy);
+                        ctx.lineTo(gEnd, gy);
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            // Plank end joint at the segment's right edge.
+            if (segRight < roomX + roomPixelWidth) {
+                ctx.strokeStyle = "rgba(74, 50, 26, 0.38)";
+                ctx.beginPath();
+                ctx.moveTo(segRight, py);
+                ctx.lineTo(segRight, py + ph);
+                ctx.stroke();
+            }
+
+            segXMeters += segLenMeters;
+            segIndex++;
+        }
+
+        // Bevel-like row edges: soft highlight above, shade below.
+        ctx.strokeStyle = "rgba(255, 240, 214, 0.20)";
+        ctx.beginPath();
+        ctx.moveTo(roomX, py);
+        ctx.lineTo(roomX + roomPixelWidth, py);
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(74, 50, 26, 0.26)";
+        ctx.beginPath();
+        ctx.moveTo(roomX, py + ph);
+        ctx.lineTo(roomX + roomPixelWidth, py + ph);
+        ctx.stroke();
+    }
+
+    // Grid: one meter per square, subtle over wood, stopping at the
+    // inner wall boundary.
     const gridSpacing = scale;
 
-    ctx.strokeStyle = "#e5ebf2";
+    ctx.strokeStyle = "rgba(74, 50, 30, 0.16)";
     ctx.lineWidth = 1;
 
     for (let x = roomX; x <= roomX + roomPixelWidth; x += gridSpacing) {
@@ -501,19 +756,34 @@ function drawRoom() {
         ctx.stroke();
     }
 
+    ctx.restore();
+
+    // Architectural wall ring outside the floor: one even-odd path
+    // (outer rectangle minus floor rectangle) with clean corners.
+    ctx.beginPath();
+    ctx.rect(outerX, outerY, outerWidth, outerLength);
+    ctx.rect(roomX, roomY, roomPixelWidth, roomPixelLength);
+    ctx.fillStyle = "#a9b5c4";
+    ctx.fill("evenodd");
+
+    // Restrained outer and inner finish lines.
+    ctx.strokeStyle = "#76838f";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(outerX, outerY, outerWidth, outerLength);
+    ctx.strokeRect(roomX, roomY, roomPixelWidth, roomPixelLength);
+
+    // Skirting line just inside the inner wall face.
+    const skirtingOffset = Math.max(1, scale * 0.03);
+    ctx.strokeStyle = "#cbc2ae";
+    ctx.strokeRect(
+        roomX + skirtingOffset,
+        roomY + skirtingOffset,
+        roomPixelWidth - skirtingOffset * 2,
+        roomPixelLength - skirtingOffset * 2
+    );
+
     // Furniture.
     drawFurniture();
-
-    // Walls.
-    ctx.strokeStyle = "#344256";
-    ctx.lineWidth = 5;
-
-    ctx.strokeRect(
-        roomX,
-        roomY,
-        roomPixelWidth,
-        roomPixelLength
-    );
 
     // Dimension labels.
     const displayWidth = fromMeters(roomWidthMeters);
@@ -526,12 +796,12 @@ function drawRoom() {
     ctx.fillText(
         `${formatNumber(displayWidth)} ${currentUnit}`,
         canvas.width / 2,
-        roomY - 23
+        outerY - 12
     );
 
     ctx.save();
 
-    ctx.translate(roomX - 32, canvas.height / 2);
+    ctx.translate(outerX - 16, canvas.height / 2);
     ctx.rotate(-Math.PI / 2);
 
     ctx.fillText(
@@ -743,7 +1013,8 @@ function applyFurnitureChanges() {
     const newLength = toMeters(length);
 
     // Keep rotated items inside the room.
-    const rotated = item.rotation % 180 !== 0;
+    const rotation = item.rotation || 0;
+    const rotated = rotation % 180 !== 0;
     const effectiveWidth = rotated ? newLength : newWidth;
     const effectiveLength = rotated ? newWidth : newLength;
 
@@ -758,15 +1029,7 @@ function applyFurnitureChanges() {
     item.width = newWidth;
     item.length = newLength;
 
-    item.x = Math.min(
-        item.x,
-        roomWidthMeters - effectiveWidth
-    );
-
-    item.y = Math.min(
-        item.y,
-        roomLengthMeters - effectiveLength
-    );
+    clampItemToRoom(item);
 
     drawRoom();
     renderObjectProperties();
@@ -803,15 +1066,7 @@ function rotateFurniture() {
 
     item.rotation = newRotation;
 
-    item.x = Math.min(
-        item.x,
-        roomWidthMeters - effectiveWidth
-    );
-
-    item.y = Math.min(
-        item.y,
-        roomLengthMeters - effectiveLength
-    );
+    clampItemToRoom(item);
 
     drawRoom();
     renderObjectProperties();

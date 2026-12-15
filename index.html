@@ -82,46 +82,49 @@
 
             <!-- Furniture Library -->
             <aside class="sidebar furniture-panel">
-                <h2>Furniture Library</h2>
-                <p class="panel-description">
-                    Select an item to add it to your room.
-                </p>
-
-                <div class="furniture-list">
-                    <button class="furniture-item" data-furniture="bed">
-                        <span class="item-icon">🛏️</span>
-                        <span>Bed</span>
-                    </button>
-
-                    <button class="furniture-item" data-furniture="sofa">
-                        <span class="item-icon">🛋️</span>
-                        <span>Sofa</span>
-                    </button>
-
-                    <button class="furniture-item" data-furniture="chair">
-                        <span class="item-icon">🪑</span>
-                        <span>Chair</span>
-                    </button>
-
-                    <button class="furniture-item" data-furniture="table">
-                        <span class="item-icon">▦</span>
-                        <span>Table</span>
-                    </button>
-
-                    <button class="furniture-item" data-furniture="wardrobe">
-                        <span class="item-icon">▤</span>
-                        <span>Wardrobe</span>
-                    </button>
-
-                    <button class="furniture-item" data-furniture="tv">
-                        <span class="item-icon">▣</span>
-                        <span>TV Unit</span>
-                    </button>
+                <div class="panel-header">
+                    <h2>Furniture Library</h2>
+                    <p class="panel-description">
+                        Select an item to add it to your room.
+                    </p>
                 </div>
+                <div class="panel-content">
+                    <div class="furniture-list">
+                        <button class="furniture-item" data-furniture="bed">
+                            <span class="item-icon">🛏️</span>
+                            <span>Bed</span>
+                        </button>
 
-                <div class="sidebar-tip">
-                    <strong>Tip</strong>
-                    <p>Click an item to add it. Drag furniture to move it.</p>
+                        <button class="furniture-item" data-furniture="sofa">
+                            <span class="item-icon">🛋️</span>
+                            <span>Sofa</span>
+                        </button>
+
+                        <button class="furniture-item" data-furniture="chair">
+                            <span class="item-icon">🪑</span>
+                            <span>Chair</span>
+                        </button>
+
+                        <button class="furniture-item" data-furniture="table">
+                            <span class="item-icon">▦</span>
+                            <span>Table</span>
+                        </button>
+
+                        <button class="furniture-item" data-furniture="wardrobe">
+                            <span class="item-icon">▤</span>
+                            <span>Wardrobe</span>
+                        </button>
+
+                        <button class="furniture-item" data-furniture="tv">
+                            <span class="item-icon">▣</span>
+                            <span>TV Unit</span>
+                        </button>
+                    </div>
+
+                    <div class="sidebar-tip">
+                        <strong>Tip</strong>
+                        <p>Click an item to add it. Drag furniture to move it.</p>
+                    </div>
                 </div>
             </aside>
 
@@ -150,62 +153,66 @@
             <!-- Properties Panel -->
             <aside class="sidebar properties-panel">
 
-                <h2>Room Settings</h2>
-                <p class="panel-description">
-                    Set your room's real-world dimensions.
-                </p>
-
-                <div class="field">
-                    <label for="roomWidth">Room Width</label>
-                    <input
-                        type="number"
-                        id="roomWidth"
-                        value="12"
-                        min="0.1"
-                        step="0.1">
-                </div>
-
-                <div class="field">
-                    <label for="roomLength">Room Length</label>
-                    <input
-                        type="number"
-                        id="roomLength"
-                        value="16"
-                        min="0.1"
-                        step="0.1">
-                </div>
-
-                <div class="field">
-                    <label for="unitSelect">Measurement Unit</label>
-                    <select id="unitSelect">
-                        <option value="ft">Feet (ft)</option>
-                        <option value="m">Meters (m)</option>
-                    </select>
-                </div>
-
-                <button id="createRoomBtn" class="primary-btn">
-                    Apply Dimensions
-                </button>
-
-                <hr>
-
-                <div class="properties-heading">
-                    <h2>Object Properties</h2>
-                    <button id="deleteFurnitureBtn" class="delete-btn" disabled>
-                        Delete
-                    </button>
-                </div>
-
-                <div id="objectProperties" class="object-properties">
-                    <p class="empty-message">
-                        Select furniture to view its properties.
+                <div class="panel-header">
+                    <h2>Room Settings</h2>
+                    <p class="panel-description">
+                        Set your room's real-world dimensions.
                     </p>
                 </div>
+                <div class="panel-content">
 
-                <button id="rotateFurnitureBtn" class="secondary-btn" disabled>
-                    ↻ Rotate 90°
-                </button>
+                    <div class="field">
+                        <label for="roomWidth">Room Width</label>
+                        <input
+                            type="number"
+                            id="roomWidth"
+                            value="12"
+                            min="0.1"
+                            step="0.1">
+                    </div>
 
+                    <div class="field">
+                        <label for="roomLength">Room Length</label>
+                        <input
+                            type="number"
+                            id="roomLength"
+                            value="16"
+                            min="0.1"
+                            step="0.1">
+                    </div>
+
+                    <div class="field">
+                        <label for="unitSelect">Measurement Unit</label>
+                        <select id="unitSelect">
+                            <option value="ft">Feet (ft)</option>
+                            <option value="m">Meters (m)</option>
+                        </select>
+                    </div>
+
+                    <button id="createRoomBtn" class="primary-btn">
+                        Apply Dimensions
+                    </button>
+
+                    <hr>
+
+                    <div class="properties-heading">
+                        <h2>Object Properties</h2>
+                        <button id="deleteFurnitureBtn" class="delete-btn" disabled>
+                            Delete
+                        </button>
+                    </div>
+
+                    <div id="objectProperties" class="object-properties">
+                        <p class="empty-message">
+                            Select furniture to view its properties.
+                        </p>
+                    </div>
+
+                    <button id="rotateFurnitureBtn" class="secondary-btn" disabled>
+                        ↻ Rotate 90°
+                    </button>
+
+                </div>
             </aside>
         </main>
 

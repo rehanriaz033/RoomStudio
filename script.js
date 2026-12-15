@@ -419,26 +419,23 @@ function drawFurniture() {
                 break;
         }
 
-        ctx.restore();
-
-        // Selection outline.
+        // Selection outline (drawn in the same rotated context).
         if (item.id === selectedFurnitureId) {
-            ctx.save();
-
             ctx.strokeStyle = "#2678ee";
             ctx.lineWidth = 3;
             ctx.setLineDash([6, 4]);
 
             ctx.strokeRect(
-                x - 4,
-                y - 4,
+                drawX - 4,
+                drawY - 4,
                 width + 8,
                 height + 8
             );
 
             ctx.setLineDash([]);
-            ctx.restore();
         }
+
+        ctx.restore();
     });
 }
 
@@ -928,40 +925,35 @@ canvas.addEventListener("pointermove", (event) => {
     const width = item.width * roomGeometry.scale;
     const height = item.length * roomGeometry.scale;
 
-    // Find the new center position.
+    // Find the new center position (in canvas coordinates).
     const centerX = position.x - dragOffsetX;
     const centerY = position.y - dragOffsetY;
 
-    const rotated = item.rotation % 180 !== 0;
+    // Convert center to room coordinates (meters).
+    const centerRoomX = (centerX - roomGeometry.x) / roomGeometry.scale;
+    const centerRoomY = (centerY - roomGeometry.y) / roomGeometry.scale;
 
-    const effectiveWidth = rotated ? height : width;
-    const effectiveHeight = rotated ? width : height;
+    // Compute the axis-aligned bounding box (AABB) half-dimensions
+    // of the rotated rectangle in room coordinates (meters).
+    const angleRad = (item.rotation || 0) * Math.PI / 180;
+    const cosA = Math.abs(Math.cos(angleRad));
+    const sinA = Math.abs(Math.sin(angleRad));
 
-    const halfWidth = effectiveWidth / 2;
-    const halfHeight = effectiveHeight / 2;
+    const halfAabbWidth = (item.width * cosA + item.length * sinA) / 2;
+    const halfAabbHeight = (item.width * sinA + item.length * cosA) / 2;
 
-    // Convert pixels back into real-world meters.
-    let newX =
-        (centerX - roomGeometry.x) / roomGeometry.scale -
-        halfWidth / roomGeometry.scale;
+    // Constrain the center so the rotated AABB stays inside the room.
+    const minCenterX = halfAabbWidth;
+    const maxCenterX = roomWidthMeters - halfAabbWidth;
+    const minCenterY = halfAabbHeight;
+    const maxCenterY = roomLengthMeters - halfAabbHeight;
 
-    let newY =
-        (centerY - roomGeometry.y) / roomGeometry.scale -
-        halfHeight / roomGeometry.scale;
+    const clampedCenterX = Math.max(minCenterX, Math.min(centerRoomX, maxCenterX));
+    const clampedCenterY = Math.max(minCenterY, Math.min(centerRoomY, maxCenterY));
 
-    // Prevent furniture from leaving the room.
-    newX = Math.max(
-        0,
-        Math.min(newX, roomWidthMeters - effectiveWidth / roomGeometry.scale)
-    );
-
-    newY = Math.max(
-        0,
-        Math.min(newY, roomLengthMeters - effectiveHeight / roomGeometry.scale)
-    );
-
-    item.x = newX;
-    item.y = newY;
+    // Convert constrained center back to item.x, item.y (top-left of unrotated).
+    item.x = clampedCenterX - item.width / 2;
+    item.y = clampedCenterY - item.length / 2;
 
     drawRoom();
 });
@@ -998,14 +990,21 @@ createRoomBtn.addEventListener("click", () => {
     const newLength = toMeters(length);
 
     const furnitureOutside = placedFurniture.some((item) => {
-        const rotated = item.rotation % 180 !== 0;
+        const angleRad = (item.rotation || 0) * Math.PI / 180;
+        const cosA = Math.abs(Math.cos(angleRad));
+        const sinA = Math.abs(Math.sin(angleRad));
 
-        const effectiveWidth = rotated ? item.length : item.width;
-        const effectiveLength = rotated ? item.width : item.length;
+        const halfAabbWidth = (item.width * cosA + item.length * sinA) / 2;
+        const halfAabbHeight = (item.width * sinA + item.length * cosA) / 2;
+
+        const centerX = item.x + item.width / 2;
+        const centerY = item.y + item.length / 2;
 
         return (
-            item.x + effectiveWidth > newWidth ||
-            item.y + effectiveLength > newLength
+            centerX - halfAabbWidth < 0 ||
+            centerX + halfAabbWidth > newWidth ||
+            centerY - halfAabbHeight < 0 ||
+            centerY + halfAabbHeight > newLength
         );
     });
 

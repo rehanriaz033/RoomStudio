@@ -354,86 +354,187 @@ function shadeHex(hex, percent) {
 }
 
 
-// Draw a sofa with backrest and cushions.
+// Draw a sofa with frame, armrests, back cushions and seat cushions.
 function drawSofa(x, y, w, h, item) {
-    ctx.fillStyle = "#657e72";
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, 7);
-    ctx.fill();
+    // Derive upholstery tones from item.color so colour changes work.
+    const base = item.color || "#9fbea9";
+    const frameColor = shadeHex(base, -30);
+    const armColor = shadeHex(base, -14);
+    const backCushionColor = shadeHex(base, 6);
+    const seatCushionColor = shadeHex(base, 20);
+    const deckColor = shadeHex(base, -22);
+    const seamColor = shadeHex(base, -38);
 
-    ctx.fillStyle = item.color;
-    ctx.beginPath();
-    ctx.roundRect(
-        x + w * 0.08,
-        y + h * 0.12,
-        w * 0.84,
-        h * 0.76,
-        5
+    // Proportional dimensions (with small-size guards).
+    const inset = Math.max(2, Math.min(w, h) * 0.05);
+    const armW = Math.max(3, w * 0.12);
+    const backH = Math.max(3, h * 0.24);
+    const gap = Math.max(2, w * 0.025);
+    const seamWidth = Math.max(1, Math.min(1.5, Math.min(w, h) * 0.012));
+
+    const paint = (rx, ry, rw, rh, radius, fill, stroke) => {
+        if (rw <= 0 || rh <= 0) {
+            return;
+        }
+        ctx.beginPath();
+        ctx.roundRect(rx, ry, rw, rh, Math.max(0.5, radius));
+        ctx.fillStyle = fill;
+        ctx.fill();
+        if (stroke) {
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = seamWidth;
+            ctx.stroke();
+        }
+    };
+
+    // ---- Outer frame ----
+    const outerRadius = Math.max(2, Math.min(12, Math.min(w, h) * 0.09));
+    paint(x, y, w, h, outerRadius, frameColor, seamColor);
+
+    // Interior deck visible in the gaps between cushions.
+    const innerX = x + inset + armW + gap;
+    const innerW = w - inset * 2 - armW * 2 - gap * 2;
+    const innerTop = y + inset;
+    const innerBottom = y + h - inset;
+    paint(innerX, innerTop, innerW, innerBottom - innerTop,
+        outerRadius * 0.6, deckColor, null);
+
+    // ---- Armrests (raised padded bars along both sides) ----
+    const armY = y + inset;
+    const armH = h - inset * 2;
+    const armRadius = armW * 0.4;
+    [x + inset, x + w - inset - armW].forEach((armX) => {
+        paint(armX, armY, armW, armH, armRadius, armColor, seamColor);
+        // Soft top highlight on each armrest.
+        paint(armX + armW * 0.22, armY + armH * 0.08,
+            armW * 0.56, armH * 0.84, armRadius * 0.6,
+            "rgba(255, 255, 255, 0.15)", null);
+    });
+
+    // ---- Back cushions (two, across the top) ----
+    const cushionW = (innerW - gap) / 2;
+    const cushionRadius = Math.max(
+        1.5, Math.min(cushionW, backH) * 0.18
     );
-    ctx.fill();
+    [innerX, innerX + cushionW + gap].forEach((cx) => {
+        paint(cx, innerTop, cushionW, backH, cushionRadius,
+            backCushionColor, seamColor);
+    });
 
-    // Backrest
-    ctx.fillStyle = "#718f7c";
-    ctx.fillRect(x + w * 0.06, y + h * 0.08, w * 0.88, h * 0.2);
+    // Soft shadow seam where back cushions meet the seats.
+    const seatTop = innerTop + backH + gap;
+    ctx.fillStyle = "rgba(0, 0, 0, 0.10)";
+    ctx.fillRect(innerX, innerTop + backH, innerW, Math.max(1, gap * 0.6));
 
-    // Cushions
-    ctx.fillStyle = "#dce9df";
-
-    const cushionGap = w * 0.035;
-    const cushionWidth = (w * 0.76 - cushionGap) / 2;
-
-    ctx.beginPath();
-    ctx.roundRect(
-        x + w * 0.12,
-        y + h * 0.34,
-        cushionWidth,
-        h * 0.43,
-        4
+    // ---- Seat cushions (two, with puffy inner highlight) ----
+    const seatH = innerBottom - seatTop;
+    const seatRadius = Math.max(
+        1.5, Math.min(cushionW, seatH) * 0.16
     );
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.roundRect(
-        x + w * 0.12 + cushionWidth + cushionGap,
-        y + h * 0.34,
-        cushionWidth,
-        h * 0.43,
-        4
-    );
-    ctx.fill();
-
-    ctx.strokeStyle = "#536b5b";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x, y, w, h);
+    [innerX, innerX + cushionW + gap].forEach((cx) => {
+        paint(cx, seatTop, cushionW, seatH, seatRadius,
+            seatCushionColor, seamColor);
+        // Inner highlight suggests the cushioned crown.
+        paint(cx + cushionW * 0.14, seatTop + seatH * 0.14,
+            cushionW * 0.72, seatH * 0.72, seatRadius * 0.7,
+            "rgba(255, 255, 255, 0.13)", null);
+    });
 }
 
 
-// Draw a chair with seat and backrest.
+// Draw a chair with seat cushion, structured backrest and legs.
 function drawChair(x, y, w, h, item) {
-    ctx.fillStyle = "#886f50";
-    ctx.beginPath();
-    ctx.roundRect(x + w * 0.15, y, w * 0.7, h * 0.25, 4);
-    ctx.fill();
+    // Derive tones from item.color so colour changes work.
+    const base = item.color || "#dfbd91";
+    const cushionColor = shadeHex(base, 18);
+    const seatFrameColor = shadeHex(base, -16);
+    const railColor = shadeHex(base, -12);
+    const slatColor = shadeHex(base, -20);
+    const postColor = shadeHex(base, -28);
+    const recessColor = shadeHex(base, -34);
+    const legColor = shadeHex(base, -42);
+    const seamColor = shadeHex(base, -38);
 
-    ctx.fillStyle = item.color;
-    ctx.beginPath();
-    ctx.roundRect(
-        x + w * 0.1,
-        y + h * 0.23,
-        w * 0.8,
-        h * 0.65,
-        5
-    );
-    ctx.fill();
+    // Proportional dimensions (with small-size guards).
+    const u = Math.min(w, h);
+    const inset = Math.max(2, u * 0.07);
+    const legS = Math.max(2.5, u * 0.14);
+    const backH = Math.max(4, h * 0.28);
+    const postW = Math.max(2.5, u * 0.11);
+    const cushionInset = Math.max(1.5, u * 0.05);
+    const seamWidth = Math.max(1, Math.min(1.5, u * 0.014));
 
-    ctx.strokeStyle = "#765c3d";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(
-        x + w * 0.1,
-        y + h * 0.23,
-        w * 0.8,
-        h * 0.65
-    );
+    const paint = (rx, ry, rw, rh, radius, fill, stroke) => {
+        if (rw <= 0 || rh <= 0) {
+            return;
+        }
+        ctx.beginPath();
+        ctx.roundRect(rx, ry, rw, rh, Math.max(0.5, radius));
+        ctx.fillStyle = fill;
+        ctx.fill();
+        if (stroke) {
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = seamWidth;
+            ctx.stroke();
+        }
+    };
+
+    // ---- Legs (corner tips peeking out from under the seat) ----
+    const legInset = inset * 0.35;
+    const legRadius = legS * 0.3;
+    const legPositions = [
+        [x + legInset, y + legInset],
+        [x + w - legInset - legS, y + legInset],
+        [x + legInset, y + h - legInset - legS],
+        [x + w - legInset - legS, y + h - legInset - legS]
+    ];
+    legPositions.forEach(([lx, ly]) => {
+        paint(lx, ly, legS, legS, legRadius, legColor, null);
+        paint(lx + legS * 0.25, ly + legS * 0.25,
+            legS * 0.5, legS * 0.5, legRadius * 0.5,
+            "rgba(255, 255, 255, 0.20)", null);
+    });
+
+    // ---- Seat frame ----
+    const frameX = x + inset;
+    const frameW = w - inset * 2;
+    const frameTop = y + backH * 0.45;
+    const frameBottom = y + h - inset;
+    paint(frameX, frameTop, frameW, frameBottom - frameTop,
+        Math.max(2, u * 0.08), seatFrameColor, seamColor);
+
+    // Dark recess behind the backrest slats.
+    const backTop = y + inset * 0.5;
+    paint(frameX, backTop, frameW, frameTop + backH * 0.2 - backTop,
+        Math.max(1.5, u * 0.05), recessColor, null);
+
+    // ---- Seat cushion (with soft crown highlight) ----
+    const cushionX = frameX + cushionInset;
+    const cushionY = frameTop + cushionInset;
+    const cushionW = frameW - cushionInset * 2;
+    const cushionH = frameBottom - frameTop - cushionInset * 2;
+    paint(cushionX, cushionY, cushionW, cushionH,
+        Math.max(1.5, u * 0.09), cushionColor, seamColor);
+    paint(cushionX + cushionW * 0.18, cushionY + cushionH * 0.18,
+        cushionW * 0.64, cushionH * 0.64, Math.max(1, u * 0.05),
+        "rgba(255, 255, 255, 0.13)", null);
+
+    // ---- Back posts (side supports running into the rear legs) ----
+    const postBottom = frameTop + backH * 0.35;
+    [frameX, frameX + frameW - postW].forEach((postX) => {
+        paint(postX, backTop, postW, postBottom - backTop,
+            postW * 0.3, postColor, seamColor);
+    });
+
+    // ---- Top rail ----
+    const railH = Math.max(3, backH * 0.4);
+    paint(frameX, backTop, frameW, railH,
+        Math.max(1.5, railH * 0.35), railColor, seamColor);
+
+    // ---- Mid slat between the posts ----
+    const slatH = Math.max(2, backH * 0.22);
+    paint(frameX + postW, backTop + backH * 0.58, frameW - postW * 2, slatH,
+        slatH * 0.35, slatColor, seamColor);
 }
 
 

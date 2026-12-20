@@ -538,77 +538,247 @@ function drawChair(x, y, w, h, item) {
 }
 
 
-// Draw a table with rounded corners.
+// Draw a table with tabletop, edge thickness, apron and four legs.
 function drawTable(x, y, w, h, item) {
-    ctx.fillStyle = item.color;
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, 7);
-    ctx.fill();
+    // Derive wood/laminate tones from item.color so colour changes work.
+    const base = item.color || "#c99d70";
+    const topColor = base;
+    const edgeColor = shadeHex(base, -28);
+    const apronColor = shadeHex(base, -16);
+    const legColor = shadeHex(base, -34);
+    const seamColor = shadeHex(base, -38);
+    const highlightColor = "rgba(255, 255, 255, 0.16)";
 
-    ctx.strokeStyle = "#795b3f";
-    ctx.lineWidth = 3;
-    ctx.stroke();
+    // Proportional dimensions (with small-size guards).
+    const u = Math.min(w, h);
+    const edge = Math.max(1.5, u * 0.04);
+    const apronW = Math.max(1.5, u * 0.045);
+    const legS = Math.max(2, u * 0.11);
+    const legInset = Math.max(1.5, edge * 0.9);
+    const seamWidth = Math.max(1, Math.min(1.5, u * 0.014));
 
-    ctx.strokeStyle = "rgba(90,60,35,0.25)";
-    ctx.lineWidth = 1;
+    const paint = (rx, ry, rw, rh, radius, fill, stroke) => {
+        if (rw <= 0 || rh <= 0) {
+            return;
+        }
+        ctx.beginPath();
+        ctx.roundRect(rx, ry, rw, rh, Math.max(0.5, radius));
+        ctx.fillStyle = fill;
+        ctx.fill();
+        if (stroke) {
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = seamWidth;
+            ctx.stroke();
+        }
+    };
 
-    ctx.beginPath();
-    ctx.moveTo(x + w * 0.15, y + h * 0.25);
-    ctx.lineTo(x + w * 0.85, y + h * 0.25);
-    ctx.stroke();
+    // ---- Table edge thickness (outer frame) ----
+    const outerRadius = Math.max(2, Math.min(10, u * 0.09));
+    paint(x, y, w, h, outerRadius, edgeColor, seamColor);
+
+    // ---- Apron band inside the tabletop edge ----
+    const topX = x + edge;
+    const topY = y + edge;
+    const topW = w - edge * 2;
+    const topH = h - edge * 2;
+    paint(topX, topY, topW, topH, Math.max(1, outerRadius * 0.5), apronColor, null);
+
+    // ---- Tabletop surface (center) ----
+    const apronX = topX + apronW;
+    const apronY = topY + apronW;
+    const apronWidth = topW - apronW * 2;
+    const apronHeight = topH - apronW * 2;
+    paint(apronX, apronY, apronWidth, apronHeight,
+        Math.max(1, outerRadius * 0.3), topColor, null);
+
+    // ---- Four legs at the corners ----
+    const legRadius = legS * 0.3;
+    const legPositions = [
+        [x + legInset, y + legInset],
+        [x + w - legInset - legS, y + legInset],
+        [x + legInset, y + h - legInset - legS],
+        [x + w - legInset - legS, y + h - legInset - legS]
+    ];
+    legPositions.forEach(([lx, ly]) => {
+        paint(lx, ly, legS, legS, legRadius, legColor, seamColor);
+        // Soft corner highlight on each leg.
+        paint(lx + legS * 0.28, ly + legS * 0.28,
+            legS * 0.44, legS * 0.44, legRadius * 0.5,
+            highlightColor, null);
+    });
+
+    // Subtle center seam line on the tabletop.
+    if (topW > 12 && topH > 12) {
+        ctx.strokeStyle = seamColor;
+        ctx.lineWidth = Math.max(1, seamWidth * 0.7);
+        ctx.beginPath();
+        ctx.moveTo(topX + topW * 0.18, topY + topH / 2);
+        ctx.lineTo(topX + topW * 0.82, topY + topH / 2);
+        ctx.stroke();
+    }
 }
 
 
 // Draw a wardrobe with two doors.
 function drawWardrobe(x, y, w, h, item) {
-    ctx.fillStyle = item.color;
-    ctx.fillRect(x, y, w, h);
+    // Derive wood/laminate tones from item.color so colour changes work.
+    const base = item.color || "#8f7a92";
+    const bodyColor = base;
+    const doorColor = shadeHex(base, 10);
+    const frameColor = shadeHex(base, -22);
+    const handleColor = shadeHex(base, -45);
+    const highlightColor = "rgba(255, 255, 255, 0.14)";
+    const shadowColor = "rgba(0, 0, 0, 0.10)";
 
-    ctx.strokeStyle = "#66547f";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x, y, w, h);
+    // Proportional dimensions (with small-size guards).
+    const u = Math.min(w, h);
+    const frameW = Math.max(1.5, u * 0.05);
+    const doorGap = Math.max(2, u * 0.03);
+    const handleW = Math.max(1.5, u * 0.07);
+    const handleH = Math.max(1.0, u * 0.035);
+    const cornerRadius = Math.max(2, u * 0.08);
+    const seamWidth = Math.max(1, u * 0.014);
 
+    const paint = (rx, ry, rw, rh, radius, fill, stroke) => {
+        if (rw <= 0 || rh <= 0) {
+            return;
+        }
+        ctx.beginPath();
+        ctx.roundRect(rx, ry, rw, rh, Math.max(0.5, radius));
+        ctx.fillStyle = fill;
+        ctx.fill();
+        if (stroke) {
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = seamWidth;
+            ctx.stroke();
+        }
+    };
+
+    // ---- Outer cabinet body ----
+    paint(x, y, w, h, cornerRadius, bodyColor, frameColor);
+
+    // ---- Two inset doors ----
+    const doorX = x + frameW;
+    const doorY = y + frameW;
+    const doorW = w - frameW * 2;
+    const doorH = h - frameW * 2;
+    const midGap = doorGap / 2;
+    const halfDoorW = doorW / 2 - midGap;
+
+    paint(doorX, doorY, halfDoorW, doorH, cornerRadius * 0.5, doorColor, frameColor);
+    paint(doorX + doorW / 2 + midGap, doorY, halfDoorW, doorH, cornerRadius * 0.5, doorColor, frameColor);
+
+    // ---- Door separation line down the centre ----
+    ctx.strokeStyle = frameColor;
+    ctx.lineWidth = seamWidth;
     ctx.beginPath();
-    ctx.moveTo(x + w / 2, y);
-    ctx.lineTo(x + w / 2, y + h);
+    ctx.moveTo(x + w / 2, doorY);
+    ctx.lineTo(x + w / 2, doorY + doorH);
     ctx.stroke();
 
-    ctx.fillStyle = "#ffffff";
+    // ---- Handles (small, on the inner edge of each door) ----
+    if (doorH > 12 && halfDoorW > 6) {
+        const hy = doorY + doorH / 2 - handleH / 2;
+        const hxLeft = doorX + halfDoorW - handleW / 2;
+        const hxRight = doorX + doorW / 2 + midGap + handleW / 2;
+        paint(hxLeft, hy, handleW, handleH, handleW / 2, handleColor, null);
+        paint(hxRight, hy, handleW, handleH, handleW / 2, handleColor, null);
+    }
 
+    // ---- Subtle top highlight and bottom shadow for depth ----
+    ctx.fillStyle = highlightColor;
     ctx.beginPath();
-    ctx.arc(x + w * 0.43, y + h / 2, 2.5, 0, Math.PI * 2);
+    ctx.roundRect(doorX, doorY, doorW, Math.max(0.7, frameW * 0.6), cornerRadius * 0.5);
     ctx.fill();
 
+    ctx.fillStyle = shadowColor;
     ctx.beginPath();
-    ctx.arc(x + w * 0.57, y + h / 2, 2.5, 0, Math.PI * 2);
+    ctx.roundRect(doorX, doorY + doorH - Math.max(0.7, frameW * 0.6), doorW, Math.max(0.7, frameW * 0.6), cornerRadius * 0.5);
     ctx.fill();
 }
 
 
 // Draw a TV unit.
 function drawTV(x, y, w, h, item) {
-    ctx.fillStyle = item.color;
-    ctx.fillRect(x, y, w, h);
+    // Derive cabinet material tones from item.color so colour changes work.
+    const base = item.color || "#5a6b7c";
+    const bodyColor = base;
+    const frameColor = shadeHex(base, -20);
+    const bezelColor = shadeHex(base, -30);
+    const screenColor = "#1a1e24";
+    const screenHighlightColor = "rgba(255, 255, 255, 0.10)";
+    const footColor = shadeHex(base, -40);
+    const highlightColor = "rgba(255, 255, 255, 0.12)";
+    const shadowColor = "rgba(0, 0, 0, 0.10)";
 
-    ctx.strokeStyle = "#596779";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x, y, w, h);
+    // Proportional dimensions (with small-size guards).
+    const u = Math.min(w, h);
+    const frameW = Math.max(1.5, u * 0.05);
+    const bezelW = Math.max(1.5, u * 0.04);
+    const footH = Math.max(2, u * 0.10);
+    const footW = Math.max(3, u * 0.14);
+    const cornerRadius = Math.max(2, u * 0.08);
+    const seamWidth = Math.max(1, u * 0.014);
 
-    ctx.fillStyle = "#29394d";
-    ctx.fillRect(
-        x + w * 0.12,
-        y + h * 0.2,
-        w * 0.76,
-        h * 0.6
-    );
+    const paint = (rx, ry, rw, rh, radius, fill, stroke) => {
+        if (rw <= 0 || rh <= 0) {
+            return;
+        }
+        ctx.beginPath();
+        ctx.roundRect(rx, ry, rw, rh, Math.max(0.5, radius));
+        ctx.fillStyle = fill;
+        ctx.fill();
+        if (stroke) {
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = seamWidth;
+            ctx.stroke();
+        }
+    };
 
-    ctx.fillStyle = "#80b6e8";
-    ctx.fillRect(
-        x + w * 0.2,
-        y + h * 0.27,
-        w * 0.6,
-        h * 0.46
-    );
+    // ---- Outer cabinet body ----
+    paint(x, y, w, h, cornerRadius, bodyColor, frameColor);
+
+    // ---- Support feet at bottom corners ----
+    const footX1 = x + frameW;
+    const footX2 = x + w - frameW - footW;
+    paint(footX1, y + h - footH, footW, footH, footH * 0.5, footColor, frameColor);
+    paint(footX2, y + h - footH, footW, footH, footH * 0.5, footColor, frameColor);
+
+    // ---- Screen bezel (inset frame around the screen) ----
+    const bezelX = x + frameW;
+    const bezelY = y + frameW;
+    const bezelWd = w - frameW * 2;
+    const bezelHt = h - frameW * 2;
+    paint(bezelX, bezelY, bezelWd, bezelHt, cornerRadius * 0.3, bezelColor, frameColor);
+
+    // ---- TV screen inside the bezel ----
+    const screenInset = Math.max(0.7, bezelW * 0.6);
+    const screenX = bezelX + screenInset;
+    const screenY = bezelY + screenInset * 1.2;
+    const screenW = bezelWd - screenInset * 2;
+    const screenH = bezelHt - screenInset * 2.2;
+    if (screenW > 2 && screenH > 2) {
+        paint(screenX, screenY, screenW, screenH, 0.5, screenColor, null);
+    }
+
+    // ---- Glass-like highlight on screen (top-left strip) ----
+    if (screenW > 4 && screenH > 4) {
+        const hlW = Math.max(1, screenW * 0.25);
+        const hlH = Math.max(0.7, screenH * 0.08);
+        paint(screenX, screenY, hlW, hlH, 0.5, screenHighlightColor, null);
+    }
+
+    // ---- Subtle top highlight and bottom shadow for cabinet depth ----
+    const dh = Math.max(0.7, frameW * 0.6);
+    ctx.fillStyle = highlightColor;
+    ctx.beginPath();
+    ctx.roundRect(x + frameW, y + frameW, w - frameW * 2, dh, cornerRadius * 0.5);
+    ctx.fill();
+
+    ctx.fillStyle = shadowColor;
+    ctx.beginPath();
+    ctx.roundRect(x + frameW, y + h - frameW - dh, w - frameW * 2, dh, cornerRadius * 0.5);
+    ctx.fill();
 }
 
 

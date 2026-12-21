@@ -7,6 +7,14 @@
     <meta name="theme-color" content="#202938">
     <title>Room Studio | Design Your Space</title>
     <link rel="stylesheet" href="style.css">
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.162.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.162.0/examples/jsm/"
+            }
+        }
+    </script>
 </head>
 <body>
 
@@ -75,6 +83,9 @@
             <div class="toolbar-actions">
                 <button id="newRoomBtn">New Room</button>
                 <button id="saveBtn">Save Project</button>
+                <div class="view-separator"></div>
+                <button id="view2dBtn" class="view-toggle active">2D</button>
+                <button id="view3dBtn" class="view-toggle">3D</button>
             </div>
         </header>
 
@@ -135,7 +146,7 @@
                     <span id="zoomLabel">100%</span>
                 </div>
 
-                <div class="canvas-container">
+                <div id="canvasContainer" class="canvas-container">
                     <canvas
                         id="roomCanvas"
                         width="900"
@@ -144,8 +155,64 @@
                     </canvas>
                 </div>
 
+                <div id="view3d" class="view-container">
+                    <div id="view3dControls" class="view3d-controls" aria-label="3D view controls">
+                        <button
+                            id="view3dControlsToggle"
+                            class="view3d-controls-toggle"
+                            aria-expanded="true"
+                            aria-label="Toggle 3D view controls">
+                            ▼ 3D View
+                        </button>
+                        <div id="view3dControlsBody" class="view3d-controls-body">
+                            <div class="view3d-controls-section">
+                                <div class="view3d-controls-section-title">Walls</div>
+                                <div class="view3d-controls-row">
+                                    <label class="view3d-toggle">
+                                        <input type="checkbox" data-wall="front" checked>
+                                        <span>Front</span>
+                                    </label>
+                                    <label class="view3d-toggle">
+                                        <input type="checkbox" data-wall="back" checked>
+                                        <span>Back</span>
+                                    </label>
+                                    <label class="view3d-toggle">
+                                        <input type="checkbox" data-wall="left" checked>
+                                        <span>Left</span>
+                                    </label>
+                                    <label class="view3d-toggle">
+                                        <input type="checkbox" data-wall="right" checked>
+                                        <span>Right</span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="view3d-controls-section">
+                                <div class="view3d-controls-section-title">Cutaway</div>
+                                <select id="view3dCutaway">
+                                    <option value="all">Show All Walls</option>
+                                    <option value="front">Hide Front Wall</option>
+                                    <option value="frontLeft">Hide Front + Left Walls</option>
+                                    <option value="frontRight">Hide Front + Right Walls</option>
+                                    <option value="none">Hide All Walls</option>
+                                </select>
+                                <button id="view3dResetWalls" type="button">Reset Walls</button>
+                            </div>
+                            <div class="view3d-controls-section">
+                                <div class="view3d-controls-section-title">Camera</div>
+                                <select id="view3dCamera">
+                                    <option value="default">Default View</option>
+                                    <option value="top">Top View</option>
+                                    <option value="front">Front View</option>
+                                    <option value="side">Side View</option>
+                                    <option value="interior">Interior Perspective</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="workspace-footer">
-                    <span>Click to select · Drag to move</span>
+                    <span id="footerHint">Click to select · Drag to move</span>
                     <span id="selectionLabel">No selection</span>
                 </div>
             </section>
@@ -226,5 +293,6 @@
     </div>
 
     <script src="script.js"></script>
+    <script type="module" src="three-view.js"></script>
 </body>
 </html>

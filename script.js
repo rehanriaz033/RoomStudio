@@ -19,6 +19,11 @@ const unitSelect = document.getElementById("unitSelect");
 const createRoomBtn = document.getElementById("createRoomBtn");
 const saveBtn = document.getElementById("saveBtn");
 const newRoomBtn = document.getElementById("newRoomBtn");
+const view2dBtn = document.getElementById("view2dBtn");
+const view3dBtn = document.getElementById("view3dBtn");
+const canvasContainer = document.getElementById("canvasContainer");
+const view3dContainer = document.getElementById("view3d");
+const footerHint = document.getElementById("footerHint");
 
 const roomInfo = document.getElementById("roomInfo");
 const objectCount = document.getElementById("objectCount");
@@ -121,6 +126,9 @@ let roomGeometry = {
 let isDragging = false;
 let dragOffsetX = 0;
 let dragOffsetY = 0;
+let is3DViewActive = false;
+let threeViewRequestId = 0;
+let threeSyncInterval = null;
 
 
 /* =====================================
@@ -192,6 +200,185 @@ function clampItemToRoom(item) {
     item.y = clampedCenterY - item.length / 2;
 
     return item;
+}
+
+
+/* =====================================
+   SHARED ROOM MODEL (read-only snapshot)
+   =====================================
+   Exposes the current room and furniture state as a clean,
+   serializable snapshot for consumption by renderers (2D Canvas
+   today, Three.js 3D in the future). It reads from the existing
+   application state only — it does not duplicate, mutate, or
+   replace any data, and it does not alter the save/load format.
+
+   Coordinate conventions:
+     - All distances are in metres.
+     - Canvas 2D: origin top-left of floor interior, X right (+), Y down (+),
+       rotation clockwise (+) about the item centre.
+     - Three.js:  origin at room centre, X right (+), Y up (+), Z depth (+)
+       with canvas Y down mapping to Z+. Floor lies on the XZ plane at Y=0.
+       Furniture height extends along positive Y from the floor.
+     - Conversion (room-relative metres to Three.js):
+         positionX = centerXMeters - roomWidthMeters / 2
+         positionZ = centerYMeters - roomLengthMeters / 2
+         positionY = heightMeters / 2          (object sits on the floor)
+         rotationY = -rotationDegrees * PI / 180  (canvas CW -> Three.js CCW +Y)
+     - Canvas-to-metres:   metres = (pixel - roomGeometry.origin) / scale
+     - Metres-to-canvas:   pixel = roomGeometry.origin + metres * scale
+
+    Rotation verified (right-hand rule around +Y, looking from above):
+      canvas 0°   -> three.js rotation.y = 0
+      canvas 90° CW -> three.js rotation.y = -90°  (local X+ -> world Z+)
+      canvas 180° -> three.js rotation.y = -180°
+      canvas 270° CW -> three.js rotation.y = -270° (+90°)
+
+    Furniture heights are not stored in the legacy save format, so a
+    sensible per-type default is applied when item.height is missing.
+*/
+
+// Default furniture heights in metres for legacy items that lack one.
+const DEFAULT_FURNITURE_HEIGHT_METERS = {
+    bed: 0.50,
+    sofa: 0.85,
+    chair: 0.85,
+    table: 0.75,
+    wardrobe: 2.00,
+    tv: 0.50
+};
+
+const DEFAULT_WALL_HEIGHT_METERS = 2.5;
+const DEFAULT_WALL_THICKNESS_METERS = 0.2;
+
+// Returns a read-only snapshot of the current room and furniture.
+function getRoomModel() {
+    const scale = roomGeometry.scale || 0;
+
+    const furniture = placedFurniture.map((item) => {
+        const widthMeters = Number.isFinite(item.width) ? item.width : 0;
+        const lengthMeters = Number.isFinite(item.length) ? item.length : 0;
+        const rotationDegrees = Number.isFinite(item.rotation) ? item.rotation : 0;
+
+        return {
+            id: item.id,
+            type: item.type,
+            name: item.name || item.type,
+            widthMeters: widthMeters,
+            lengthMeters: lengthMeters,
+            heightMeters: Number.isFinite(item.height)
+                ? item.height
+                : DEFAULT_FURNITURE_HEIGHT_METERS[item.type] || 0.5,
+            color: typeof item.color === "string" ? item.color : "#8f7a92",
+            xMeters: Number.isFinite(item.x) ? item.x : 0,
+            yMeters: Number.isFinite(item.y) ? item.y : 0,
+            rotationDegrees: rotationDegrees,
+            centerXMeters: Number.isFinite(item.x) && Number.isFinite(item.width)
+                ? item.x + item.width / 2
+                : 0,
+            centerYMeters: Number.isFinite(item.y) && Number.isFinite(item.length)
+                ? item.y + item.length / 2
+                : 0
+        };
+    });
+
+    return {
+        room: {
+            widthMeters: Number.isFinite(roomWidthMeters) ? roomWidthMeters : 0,
+            lengthMeters: Number.isFinite(roomLengthMeters) ? roomLengthMeters : 0,
+            wallThicknessMeters: DEFAULT_WALL_THICKNESS_METERS,
+            wallHeightMeters: DEFAULT_WALL_HEIGHT_METERS,
+            currentUnit: typeof currentUnit === "string" ? currentUnit : "ft",
+            areaMeters: Number.isFinite(roomWidthMeters) &&
+                        Number.isFinite(roomLengthMeters)
+                ? roomWidthMeters * roomLengthMeters
+                : 0
+        },
+        furniture: furniture,
+        canvas: {
+            widthPx: Number.isFinite(canvas.width) ? canvas.width : 0,
+            heightPx: Number.isFinite(canvas.height) ? canvas.height : 0,
+            scale: scale,
+            originXPx: Number.isFinite(roomGeometry.x) ? roomGeometry.x : 0,
+            originYPx: Number.isFinite(roomGeometry.y) ? roomGeometry.y : 0
+        }
+    };
+}
+
+
+function applyViewState() {
+    view2dBtn.classList.toggle("active", !is3DViewActive);
+    view3dBtn.classList.toggle("active", is3DViewActive);
+    canvasContainer.style.display = is3DViewActive ? "none" : "";
+    view3dContainer.classList.toggle("active", is3DViewActive);
+    footerHint.textContent = is3DViewActive
+        ? "Drag to orbit · Scroll to zoom"
+        : "Click to select · Drag to move";
+}
+
+function show2DView() {
+    is3DViewActive = false;
+    threeViewRequestId += 1;
+    applyViewState();
+    stopThreeSync();
+
+    const viewer = window.RoomStudio3D;
+    if (viewer && viewer.isLoaded()) viewer.dispose();
+}
+
+function startThreeSync() {
+    if (threeSyncInterval !== null) return;
+    threeSyncInterval = setInterval(() => {
+        const viewer = window.RoomStudio3D;
+        if (is3DViewActive && viewer && viewer.isLoaded()) {
+            viewer.sync(getRoomModel());
+        }
+    }, 500);
+}
+
+function stopThreeSync() {
+    if (threeSyncInterval !== null) {
+        clearInterval(threeSyncInterval);
+        threeSyncInterval = null;
+    }
+}
+
+async function show3DView() {
+    if (is3DViewActive) return;
+
+    const viewer = window.RoomStudio3D;
+    if (!viewer) {
+        showToast("3D view is unavailable in this browser. Staying in 2D.");
+        return;
+    }
+
+    is3DViewActive = true;
+    applyViewState();
+
+    const requestId = threeViewRequestId + 1;
+    threeViewRequestId = requestId;
+
+    let ok = false;
+    try {
+        ok = await viewer.init(view3dContainer, getRoomModel(), (message) => {
+            if (requestId === threeViewRequestId) {
+                showToast(message);
+                show2DView();
+            }
+        });
+    } catch (err) {
+        ok = false;
+    }
+
+    if (requestId !== threeViewRequestId) {
+        if (viewer.isLoaded()) viewer.dispose();
+        return;
+    }
+    if (!ok) {
+        show2DView();
+        return;
+    }
+    startThreeSync();
+    sync3dControlsUI();
 }
 
 
@@ -1702,6 +1889,105 @@ rotateFurnitureBtn.addEventListener("click", rotateFurniture);
 saveBtn.addEventListener("click", saveProject);
 newRoomBtn.addEventListener("click", createNewRoom);
 
+view2dBtn.addEventListener("click", show2DView);
+view3dBtn.addEventListener("click", show3DView);
+
+function sync3dControlsUI() {
+    const viewer = window.RoomStudio3D;
+    if (!viewer || !viewer.isLoaded()) return;
+
+    const wallVis = viewer.getWallVisibility();
+    ["front", "back", "left", "right"].forEach((name) => {
+        const el = document.querySelector(
+            `#view3dControlsBody input[data-wall="${name}"]`
+        );
+        if (el) el.checked = wallVis[name];
+    });
+
+    const cutawaySelect = document.getElementById("view3dCutaway");
+    if (cutawaySelect) cutawaySelect.value = cutawayPresetFromVisibility(wallVis);
+
+    const cameraSelect = document.getElementById("view3dCamera");
+    if (cameraSelect) {
+        cameraSelect.value = viewer.getCameraPreset() || "default";
+    }
+}
+
+function cutawayPresetFromVisibility(w) {
+    if (w.front && w.back && w.left && w.right) return "all";
+    if (!w.front && w.back && w.left && w.right) return "front";
+    if (!w.front && w.back && !w.left && w.right) return "frontLeft";
+    if (!w.front && w.back && w.left && !w.right) return "frontRight";
+    if (!w.front && !w.back && !w.left && !w.right) return "none";
+    return "all";
+}
+
+function init3dControls() {
+    const viewer = window.RoomStudio3D;
+
+    document
+        .querySelectorAll("#view3dControlsBody input[data-wall]")
+        .forEach((el) => {
+            el.addEventListener("change", () => {
+                if (!viewer || !viewer.isLoaded()) return;
+                viewer.setWallVisibility(el.dataset.wall, el.checked);
+                sync3dControlsUI();
+            });
+        });
+
+    const cutawaySelect = document.getElementById("view3dCutaway");
+    if (cutawaySelect) {
+        cutawaySelect.addEventListener("change", () => {
+            if (!viewer || !viewer.isLoaded()) return;
+            viewer.applyCutaway(cutawaySelect.value);
+            sync3dControlsUI();
+        });
+    }
+
+    const resetWallsBtn = document.getElementById("view3dResetWalls");
+    if (resetWallsBtn) {
+        resetWallsBtn.addEventListener("click", () => {
+            if (!viewer || !viewer.isLoaded()) return;
+            viewer.resetWalls();
+            const cutawaySelect = document.getElementById("view3dCutaway");
+            if (cutawaySelect) cutawaySelect.value = "all";
+            sync3dControlsUI();
+        });
+    }
+
+    const cameraSelect = document.getElementById("view3dCamera");
+    if (cameraSelect) {
+        cameraSelect.addEventListener("change", () => {
+            if (!viewer || !viewer.isLoaded()) return;
+            viewer.setCameraPreset(
+                cameraSelect.value === "default" ? null : cameraSelect.value
+            );
+            sync3dControlsUI();
+        });
+    }
+
+    const toggle = document.getElementById("view3dControlsToggle");
+    const body = document.getElementById("view3dControlsBody");
+    if (toggle && body) {
+        toggle.addEventListener("click", () => {
+            const collapsed = body.classList.toggle("collapsed");
+            toggle.setAttribute("aria-expanded", String(!collapsed));
+            toggle.textContent = collapsed ? "▽ 3D View" : "▼ 3D View";
+        });
+    }
+}
+
+window.addEventListener("resize", () => {
+    const viewer = window.RoomStudio3D;
+    if (is3DViewActive && viewer && viewer.isLoaded()) viewer.resize();
+});
+
+window.addEventListener("beforeunload", () => {
+    stopThreeSync();
+    const viewer = window.RoomStudio3D;
+    if (viewer && viewer.isLoaded()) viewer.dispose();
+});
+
 
 /* =====================================
    INITIAL APPLICATION STATE
@@ -1711,3 +1997,4 @@ unitSelect.value = currentUnit;
 updateDimensionInputs();
 drawRoom();
 selectFurniture(null);
+init3dControls();

@@ -610,28 +610,6 @@ input[type="number"] {
     margin-bottom: 6px;
 }
 
-.view3d-controls-row {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-}
-
-.view3d-toggle {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    cursor: pointer;
-    font-size: var(--fs-caption);
-    color: #ffffff;
-}
-
-.view3d-toggle input {
-    width: 16px;
-    height: 16px;
-    margin: 0;
-    accent-color: var(--color-accent);
-}
-
 .view3d-controls select,
 .view3d-controls button {
     width: 100%;
@@ -649,13 +627,6 @@ input[type="number"] {
 .view3d-controls select option {
     background: #1b2430;
     color: #ffffff;
-}
-
-.view3d-controls button#view3dResetWalls {
-    background: rgba(47, 111, 237, 0.14);
-    border-color: rgba(47, 111, 237, 0.45);
-    color: var(--color-accent-on-dark);
-    font-weight: 600;
 }
 
 /* ==============================

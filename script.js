@@ -1897,15 +1897,10 @@ function sync3dControlsUI() {
     if (!viewer || !viewer.isLoaded()) return;
 
     const wallVis = viewer.getWallVisibility();
-    ["front", "back", "left", "right"].forEach((name) => {
-        const el = document.querySelector(
-            `#view3dControlsBody input[data-wall="${name}"]`
-        );
-        if (el) el.checked = wallVis[name];
-    });
-
-    const cutawaySelect = document.getElementById("view3dCutaway");
-    if (cutawaySelect) cutawaySelect.value = cutawayPresetFromVisibility(wallVis);
+    const interiorBtn = document.getElementById("view3dInteriorView");
+    if (interiorBtn) {
+        interiorBtn.textContent = wallVis.front ? "Interior View" : "Exit Interior View";
+    }
 
     const cameraSelect = document.getElementById("view3dCamera");
     if (cameraSelect) {
@@ -1913,44 +1908,14 @@ function sync3dControlsUI() {
     }
 }
 
-function cutawayPresetFromVisibility(w) {
-    if (w.front && w.back && w.left && w.right) return "all";
-    if (!w.front && w.back && w.left && w.right) return "front";
-    if (!w.front && w.back && !w.left && w.right) return "frontLeft";
-    if (!w.front && w.back && w.left && !w.right) return "frontRight";
-    if (!w.front && !w.back && !w.left && !w.right) return "none";
-    return "all";
-}
-
 function init3dControls() {
-    const viewer = window.RoomStudio3D;
-
-    document
-        .querySelectorAll("#view3dControlsBody input[data-wall]")
-        .forEach((el) => {
-            el.addEventListener("change", () => {
-                if (!viewer || !viewer.isLoaded()) return;
-                viewer.setWallVisibility(el.dataset.wall, el.checked);
-                sync3dControlsUI();
-            });
-        });
-
-    const cutawaySelect = document.getElementById("view3dCutaway");
-    if (cutawaySelect) {
-        cutawaySelect.addEventListener("change", () => {
+    const interiorBtn = document.getElementById("view3dInteriorView");
+    if (interiorBtn) {
+        interiorBtn.addEventListener("click", () => {
+            const viewer = window.RoomStudio3D;
             if (!viewer || !viewer.isLoaded()) return;
-            viewer.applyCutaway(cutawaySelect.value);
-            sync3dControlsUI();
-        });
-    }
-
-    const resetWallsBtn = document.getElementById("view3dResetWalls");
-    if (resetWallsBtn) {
-        resetWallsBtn.addEventListener("click", () => {
-            if (!viewer || !viewer.isLoaded()) return;
-            viewer.resetWalls();
-            const cutawaySelect = document.getElementById("view3dCutaway");
-            if (cutawaySelect) cutawaySelect.value = "all";
+            const wallVis = viewer.getWallVisibility();
+            viewer.setWallVisibility("front", !wallVis.front);
             sync3dControlsUI();
         });
     }
@@ -1958,6 +1923,7 @@ function init3dControls() {
     const cameraSelect = document.getElementById("view3dCamera");
     if (cameraSelect) {
         cameraSelect.addEventListener("change", () => {
+            const viewer = window.RoomStudio3D;
             if (!viewer || !viewer.isLoaded()) return;
             viewer.setCameraPreset(
                 cameraSelect.value === "default" ? null : cameraSelect.value
